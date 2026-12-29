@@ -1,0 +1,10 @@
+tensorflow
+fastapi
+uvicorn
+python-multipart
+pillow
+numpy<2.5
+scikit-learn
+matplotlib
+seaborn
+firebase-admin

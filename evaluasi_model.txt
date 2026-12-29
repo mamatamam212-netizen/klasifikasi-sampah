@@ -1,0 +1,20 @@
+Evaluasi Model Klasifikasi Sampah (MobileNetV2)
+================================================
+Jumlah data train     : 1600
+Jumlah data validasi  : 400
+Epoch terbaik         : 6 / 9
+Validation Accuracy   : 0.8325 (83.25%)
+
+Classification Report:
+              precision    recall  f1-score   support
+
+        kaca     0.7692    0.7500    0.7595        80
+      kertas     0.8987    0.8875    0.8931        80
+       logam     0.8333    0.8125    0.8228        80
+     organik     0.9733    0.9125    0.9419        80
+     plastik     0.7111    0.8000    0.7529        80
+
+    accuracy                         0.8325       400
+   macro avg     0.8371    0.8325    0.8340       400
+weighted avg     0.8371    0.8325    0.8340       400
+

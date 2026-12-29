@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klasifikasi Sampah Cerdas | MobileNetV2</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-soft: #f8fbf9;
+      --text: #16241c;
+      --muted: #5b6d62;
+      --border: #dce6df;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --primary-soft: #dcfce7;
+      --accent: #0f766e;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --shadow: 0 10px 28px rgba(22, 36, 28, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, #14532d 0%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    header h1 {
+      font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      font-size: 0.92rem;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
+    .badge-header {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dropzone {
+      border: 2px dashed #b9cec0;
+      background: var(--surface-soft);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px 18px;
+      font-size: 0.98rem;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: var(--surface-soft); }
+
+    .preview-box {
+      margin-top: 16px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #f1f5f2;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 290px;
+      object-fit: contain;
+      display: none;
+    }
+
+    .preview-placeholder {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .result-empty {
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 24px;
+      background: var(--surface-soft);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+    }
+
+    .result-content { display: none; }
+
+    .result-hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .result-class {
+      font-size: 1.55rem;
+      font-weight: 800;
+      text-transform: capitalize;
+      color: var(--primary);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      margin-top: 4px;
+    }
+
+    .pill.organik {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .pill.anorganik {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .confidence-box {
+      text-align: right;
+    }
+
+    .confidence-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .confidence-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rekomendasi-box {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
+
+    .rekomendasi-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #854d0e;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 210px;
+      width: 100%;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--text);
+      text-transform: capitalize;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 380px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    td.jenis-cell {
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .alert-error {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fee2e2;
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    @media (max-width: 900px) {
+      .grid-main,
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .confidence-box {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Sistem Identifikasi &amp; Klasifikasi Sampah</h1>
+        <p>Transfer Learning MobileNetV2 &bull; 5 Kelas (Kaca, Kertas, Logam, Organik, Plastik)</p>
+      </div>
+      <span class="badge-header">FastAPI + Firebase Firestore</span>
+    </header>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-title">
+          <span>1. Unggah atau Ambil Foto Sampah</span>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <strong>Pilih atau seret gambar sampah ke sini</strong>
+          <p>Format didukung: JPG, PNG, WEBP</p>
+        </div>
+
+        <input id="fileInput" type="file" accept="image/*" hidden />
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+
+        <div class="btn-row">
+          <button type="button" id="btnChooseFile" class="btn btn-outline">Pilih Gambar</button>
+          <button type="button" id="btnCamera" class="btn btn-outline">Kamera HP</button>
+        </div>
+
+        <div class="preview-box">
+          <img id="previewImg" alt="Preview gambar sampah" />
+          <div id="previewPlaceholder" class="preview-placeholder">
+            Preview gambar akan tampil di sini sebelum klasifikasi.
+          </div>
+        </div>
+
+        <div id="errorBox" class="alert-error"></div>
+
+        <button type="button" id="btnPredict" class="btn btn-primary" disabled>
+          Identifikasi Sampah
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Hasil Klasifikasi &amp; Rekomendasi</span>
+          <span id="resultTime" style="font-size: 0.8rem; color: var(--muted); font-weight: 500;"></span>
+        </div>
+
+        <div id="resultEmpty" class="result-empty">
+          Unggah foto sampah lalu klik <strong>Identifikasi Sampah</strong> untuk melihat prediksi jenis sampah, tingkat keyakinan, dan rekomendasi pengelolaannya.
+        </div>
+
+        <div id="resultContent" class="result-content">
+          <div class="result-hero">
+            <div>
+              <div id="resJenis" class="result-class">-</div>
+              <span id="resKategori" class="pill">-</span>
+            </div>
+            <div class="confidence-box">
+              <div class="confidence-label">Confidence</div>
+              <div id="resConfidence" class="confidence-value">0%</div>
+            </div>
+          </div>
+
+          <div class="rekomendasi-box">
+            <strong>Rekomendasi Pengelolaan</strong>
+            <span id="resRekomendasi">-</span>
+          </div>
+
+          <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px; color: var(--muted);">
+            Distribusi Probabilitas 5 Kelas (%)
+          </div>
+          <div class="chart-wrap">
+            <canvas id="probChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Klasifikasi Tercatat</div>
+        <div id="kpiTotal" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Jenis Sampah Terbanyak</div>
+        <div id="kpiTopClass" class="kpi-value">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rasio Organik / Anorganik</div>
+        <div id="kpiRatio" class="kpi-value">0% / 0%</div>
+      </div>
+    </section>
+
+    <section class="dashboard-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>Distribusi Jenis Sampah</span>
+        </div>
+        <div class="chart-wrap" style="height: 290px;">
+          <canvas id="statsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Riwayat Klasifikasi Terbaru (Maks. 20)</span>
+          <button type="button" id="btnRefreshStats" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.82rem;">
+            Muat Ulang
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Jenis</th>
+                <th>Kategori</th>
+                <th>Confidence</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--muted);">Memuat data...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const cameraInput = document.getElementById("cameraInput");
+    const dropzone = document.getElementById("dropzone");
+    const btnChooseFile = document.getElementById("btnChooseFile");
+    const btnCamera = document.getElementById("btnCamera");
+    const btnPredict = document.getElementById("btnPredict");
+    const btnRefreshStats = document.getElementById("btnRefreshStats");
+    const previewImg = document.getElementById("previewImg");
+    const previewPlaceholder = document.getElementById("previewPlaceholder");
+    const errorBox = document.getElementById("errorBox");
+
+    const resultEmpty = document.getElementById("resultEmpty");
+    const resultContent = document.getElementById("resultContent");
+    const resultTime = document.getElementById("resultTime");
+    const resJenis = document.getElementById("resJenis");
+    const resKategori = document.getElementById("resKategori");
+    const resConfidence = document.getElementById("resConfidence");
+    const resRekomendasi = document.getElementById("resRekomendasi");
+
+    const kpiTotal = document.getElementById("kpiTotal");
+    const kpiTopClass = document.getElementById("kpiTopClass");
+    const kpiRatio = document.getElementById("kpiRatio");
+    const historyBody = document.getElementById("historyBody");
+
+    let selectedFile = null;
+    let probChartInstance = null;
+    let statsChartInstance = null;
+
+    const CLASS_COLORS = {
+      kaca: "#0ea5e9",
+      kertas: "#f59e0b",
+      logam: "#64748b",
+      organik: "#16a34a",
+      plastik: "#8b5cf6"
+    };
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = msg ? "block" : "none";
+    }
+
+    function handleSelectedFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showError("Harap pilih file gambar yang valid.");
+        return;
+      }
+      showError("");
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewImg.style.display = "block";
+        previewPlaceholder.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+      btnPredict.disabled = false;
+    }
+
+    btnChooseFile.addEventListener("click", () => fileInput.click());
+    btnCamera.addEventListener("click", () => cameraInput.click());
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+    cameraInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) {
+        handleSelectedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    function renderProbabilityChart(probabilitas) {
+      const labels = Object.keys(probabilitas);
+      const values = Object.values(probabilitas);
+      const colors = labels.map((l) => CLASS_COLORS[l] || "#15803d");
+
+      const ctx = document.getElementById("probChart").getContext("2d");
+      if (probChartInstance) probChartInstance.destroy();
+
+      probChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: labels.map((l) => l.charAt(0).toUpperCase() + l.slice(1)),
+          datasets: [{
+            label: "Probabilitas (%)",
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { min: 0, max: 100, ticks: { callback: (v) => v + "%" } }
+          }
+        }
+      });
+    }
+
+    function renderStatsChart(distribusi) {
+      const labels = Object.keys(distribusi);
+      const values = Object.values(distribusi);
+      const colors = labels.map((l) => CLASS_COLORS[l] || "#15803d");
+
+      const ctx = document.getElementById("statsChart").getContext("2d");
+      if (statsChartInstance) statsChartInstance.destroy();
+
+      statsChartInstance = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: labels.map((l) => l.charAt(0).toUpperCase() + l.slice(1)),
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" }
+          }
+        }
+      });
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch("/stats");
+        if (!res.ok) throw new Error("Gagal memuat statistik");
+        const data = await res.json();
+
+        const total = data.total_klasifikasi || 0;
+        const dist = data.distribusi || {};
+        const riwayat = data.riwayat_terbaru || [];
+
+        kpiTotal.textContent = total;
+
+        let topClass = "-";
+        let topCount = 0;
+        for (const [k, v] of Object.entries(dist)) {
+          if (v > topCount) {
+            topCount = v;
+            topClass = k;
+          }
+        }
+        kpiTopClass.textContent = topCount > 0 ? `${topClass} (${topCount})` : "-";
+
+        const org = dist.organik || 0;
+        const anorg = Math.max(0, total - org);
+        const orgPct = total > 0 ? Math.round((org / total) * 100) : 0;
+        const anorgPct = total > 0 ? 100 - orgPct : 0;
+        kpiRatio.textContent = `${orgPct}% / ${anorgPct}%`;
+
+        renderStatsChart(dist);
+
+        if (riwayat.length === 0) {
+          historyBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Belum ada riwayat klasifikasi.</td></tr>';
+        } else {
+          historyBody.innerHTML = riwayat.map((item) => `
+            <tr>
+              <td>${item.waktu}</td>
+              <td class="jenis-cell">${item.jenis_sampah}</td>
+              <td>${item.kategori}</td>
+              <td><strong>${Number(item.confidence).toFixed(2)}%</strong></td>
+            </tr>
+          `).join("");
+        }
+      } catch (err) {
+        historyBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);">Gagal memuat statistik Firestore.</td></tr>';
+      }
+    }
+
+    btnPredict.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      showError("");
+      btnPredict.disabled = true;
+      btnPredict.textContent = "Memproses gambar...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const res = await fetch("/predict", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Gagal mengklasifikasikan gambar.");
+
+        resultEmpty.style.display = "none";
+        resultContent.style.display = "block";
+        resultTime.textContent = data.waktu;
+        resJenis.textContent = data.jenis_sampah;
+        resKategori.textContent = data.kategori;
+        resKategori.className = "pill " + (data.jenis_sampah === "organik" ? "organik" : "anorganik");
+        resConfidence.textContent = `${Number(data.confidence).toFixed(2)}%`;
+        resRekomendasi.textContent = data.rekomendasi;
+
+        renderProbabilityChart(data.probabilitas || {});
+        await loadStats();
+      } catch (err) {
+        showError(err.message || "Terjadi kesalahan saat menghubungi server.");
+      } finally {
+        btnPredict.disabled = false;
+        btnPredict.textContent = "Identifikasi Sampah";
+      }
+    });
+
+    btnRefreshStats.addEventListener("click", loadStats);
+    loadStats();
+  </script>
+</body>
+</html>
