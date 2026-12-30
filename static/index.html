@@ -592,6 +592,7 @@
     });
 
     function renderProbabilityChart(probabilitas) {
+      if (typeof Chart === "undefined") return;
       const labels = Object.keys(probabilitas);
       const values = Object.values(probabilitas);
       const colors = labels.map((l) => CLASS_COLORS[l] || "#15803d");
@@ -623,6 +624,7 @@
     }
 
     function renderStatsChart(distribusi) {
+      if (typeof Chart === "undefined") return;
       const labels = Object.keys(distribusi);
       const values = Object.values(distribusi);
       const colors = labels.map((l) => CLASS_COLORS[l] || "#15803d");
@@ -694,7 +696,7 @@
           `).join("");
         }
       } catch (err) {
-        historyBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--danger);">Gagal memuat statistik Firestore.</td></tr>';
+        historyBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--danger);">Gagal memuat statistik Firestore: ${err.message}</td></tr>`;
       }
     }
 
