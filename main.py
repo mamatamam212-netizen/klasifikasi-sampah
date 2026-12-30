@@ -63,7 +63,7 @@ WASTE_INFO = {
 def init_firestore() -> Any:
     env_creds = os.environ.get("FIREBASE_CREDENTIALS_JSON", "").strip()
     if env_creds:
-        cred = credentials.Certificate(json.loads(env_creds))
+        cred = credentials.Certificate(json.loads(env_creds, strict=False))
     elif FIREBASE_KEY_PATH.exists():
         cred = credentials.Certificate(str(FIREBASE_KEY_PATH))
     else:
@@ -98,6 +98,11 @@ def preprocess_image(image_bytes: bytes) -> np.ndarray:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"File gambar tidak valid: {exc}") from exc
     return np.expand_dims(arr, axis=0)
+
+
+@app.get("/health")
+def health_check() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.get("/")

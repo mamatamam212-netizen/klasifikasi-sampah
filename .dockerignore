@@ -1,0 +1,11 @@
+firebase_key.json
+raw_dataset/
+dataset/
+venv/
+.git/
+__pycache__/
+*.pyc
+.env
+STATUS.md
+.planning/
+.impeccable/
