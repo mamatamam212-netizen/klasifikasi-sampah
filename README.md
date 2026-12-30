@@ -57,27 +57,6 @@ Aplikasi web *deep learning* untuk mengidentifikasi dan mengklasifikasikan 5 jen
    ```
 5. Buka `http://localhost:8000` di browser (atau `http://localhost:8000/docs` untuk Swagger UI).
 
-## Daftar Endpoint API
-
-| Method | Endpoint | Deskripsi |
-| :--- | :--- | :--- |
-| `GET` | `/` | Menyajikan halaman frontend web (`static/index.html`). |
-| `POST` | `/predict` | Menerima file gambar (`multipart/form-data`, field `file`), melakukan preprocessing RGB `224x224` (`/255.0`), inferensi model, menyimpan hasil ke Firestore (`riwayat_klasifikasi`), dan mengembalikan JSON (`waktu`, `jenis_sampah`, `kategori`, `confidence`, `rekomendasi`, `probabilitas`). |
-| `GET` | `/stats` | Mengembalikan total klasifikasi, distribusi per jenis sampah, dan maksimal 20 riwayat terbaru dari Firestore (terurut terbaru ke terlama). |
-| `GET` | `/docs` | Dokumentasi interaktif OpenAPI / Swagger UI. |
-
-## Cara Deploy ke Hugging Face Spaces (Docker)
-
-Proyek ini sudah dilengkapi `Dockerfile` berbasis `python:3.11-slim` pada port `7860`.
-
-1. Buat Space baru di Hugging Face dengan SDK **Docker** (blank).
-2. Unggah atau hubungkan repositori GitHub ini ke Space tersebut.
-3. Buka **Settings → Variables and secrets** pada Hugging Face Space Anda.
-4. Tambahkan **New secret** dengan nama:
-   - Name: `FIREBASE_CREDENTIALS_JSON`
-   - Value: isi lengkap JSON dari file `firebase_key.json` Anda (satu blok JSON valid).
-5. Space akan otomatis build image Docker dan menjalankan `uvicorn main:app --host 0.0.0.0 --port 7860`.
-
 ## Ringkasan Hasil Evaluasi Model
 
 Berdasarkan `evaluasi_model.txt` pada **400 gambar validasi** (80 gambar per kelas, epoch terbaik 6 dari 9 melalui *EarlyStopping*):
