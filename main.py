@@ -6,15 +6,16 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 import firebase_admin
 from firebase_admin import credentials, firestore
 import numpy as np
 from PIL import Image
-import tensorflow as tf
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "model_sampah.h5"
+ONNX_MODEL_PATH = BASE_DIR / "model_sampah.onnx"
+H5_MODEL_PATH = BASE_DIR / "model_sampah.h5"
 CLASS_NAMES_PATH = BASE_DIR / "class_names.json"
 FIREBASE_KEY_PATH = BASE_DIR / "firebase_key.json"
 STATIC_INDEX_PATH = BASE_DIR / "static" / "index.html"
@@ -82,7 +83,33 @@ app = FastAPI(
     version="1.0.0",
 )
 
-model = tf.keras.models.load_model(str(MODEL_PATH), compile=False)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def load_predictor():
+    if ONNX_MODEL_PATH.exists():
+        import onnxruntime as ort
+
+        session = ort.InferenceSession(
+            str(ONNX_MODEL_PATH), providers=["CPUExecutionProvider"]
+        )
+        input_name = session.get_inputs()[0].name
+        output_name = session.get_outputs()[0].name
+        return lambda x: session.run([output_name], {input_name: x})[0][0]
+
+    import tensorflow as tf
+
+    keras_model = tf.keras.models.load_model(str(H5_MODEL_PATH), compile=False)
+    return lambda x: keras_model.predict(x, verbose=0)[0]
+
+
+predict_probs = load_predictor()
 class_names: list[str] = json.loads(CLASS_NAMES_PATH.read_text(encoding="utf-8"))
 db = init_firestore()
 
@@ -119,7 +146,7 @@ async def predict_waste(file: UploadFile = File(...)) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="File yang diunggah kosong.")
 
     input_tensor = preprocess_image(contents)
-    probs = model.predict(input_tensor, verbose=0)[0]
+    probs = predict_probs(input_tensor)
 
     best_idx = int(np.argmax(probs))
     jenis_sampah = class_names[best_idx]

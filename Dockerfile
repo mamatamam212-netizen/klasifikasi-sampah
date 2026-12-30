@@ -8,7 +8,7 @@ ENV PYTHONUNBUFFERED=1
 COPY requirements-deploy.txt .
 RUN pip install --no-cache-dir -r requirements-deploy.txt
 
-COPY main.py class_names.json model_sampah.h5 ./
+COPY main.py class_names.json model_sampah.onnx ./
 COPY static ./static
 
 EXPOSE 8080
