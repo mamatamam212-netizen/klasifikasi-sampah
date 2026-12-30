@@ -19,7 +19,7 @@ CLASS_NAMES_PATH = BASE_DIR / "class_names.json"
 FIREBASE_KEY_PATH = BASE_DIR / "firebase_key.json"
 STATIC_INDEX_PATH = BASE_DIR / "static" / "index.html"
 COLLECTION_NAME = "riwayat_klasifikasi"
-WIB = timezone(timedelta(hours=7))
+WITA = timezone(timedelta(hours=8))
 
 WASTE_INFO = {
     "kaca": {
@@ -130,12 +130,12 @@ async def predict_waste(file: UploadFile = File(...)) -> dict[str, Any]:
         cls: round(float(probs[i]) * 100.0, 2) for i, cls in enumerate(class_names)
     }
 
-    now_wib = datetime.now(WIB)
-    waktu_str = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
+    now_wita = datetime.now(WITA)
+    waktu_str = now_wita.strftime("%Y-%m-%d %H:%M:%S WITA")
 
     doc_data = {
         "waktu": waktu_str,
-        "created_at": now_wib.timestamp(),
+        "created_at": now_wita.timestamp(),
         "jenis_sampah": jenis_sampah,
         "kategori": info["kategori"],
         "confidence": confidence,

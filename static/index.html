@@ -11,7 +11,7 @@
       --surface: #ffffff;
       --surface-soft: #f8fbf9;
       --text: #16241c;
-      --muted: #5b6d62;
+      --muted: #435349;
       --border: #dce6df;
       --primary: #15803d;
       --primary-hover: #166534;
@@ -408,7 +408,7 @@
         </div>
 
         <div class="preview-box">
-          <img id="previewImg" alt="Preview gambar sampah" />
+          <img id="previewImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" alt="Preview gambar sampah" />
           <div id="previewPlaceholder" class="preview-placeholder">
             Preview gambar akan tampil di sini sebelum klasifikasi.
           </div>
@@ -537,6 +537,7 @@
     const historyBody = document.getElementById("historyBody");
 
     let selectedFile = null;
+    let isPredicting = false;
     let probChartInstance = null;
     let statsChartInstance = null;
 
@@ -698,9 +699,12 @@
     }
 
     btnPredict.addEventListener("click", async () => {
-      if (!selectedFile) return;
+      if (!selectedFile || isPredicting) return;
+      isPredicting = true;
       showError("");
       btnPredict.disabled = true;
+      btnChooseFile.disabled = true;
+      btnCamera.disabled = true;
       btnPredict.textContent = "Memproses gambar...";
 
       try {
@@ -725,7 +729,10 @@
       } catch (err) {
         showError(err.message || "Terjadi kesalahan saat menghubungi server.");
       } finally {
-        btnPredict.disabled = false;
+        isPredicting = false;
+        btnPredict.disabled = !selectedFile;
+        btnChooseFile.disabled = false;
+        btnCamera.disabled = false;
         btnPredict.textContent = "Identifikasi Sampah";
       }
     });
